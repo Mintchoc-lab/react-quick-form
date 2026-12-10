@@ -1,122 +1,109 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+// App.jsx (Parent / Smart Component): เป็นศูนย์กลางควบคุมการทำงาน เก็บ State ทั้งหมด และตัดสินใจว่าจะแสดงหน้าไหน
+
+
+import { useState } from "react";
+import { Film } from "lucide-react";
+import { movies } from "./constants/movies";
+import { validateSurveyForm, validateEmail } from "./utils/validation";
+import SurveyForm from "./components/SurveyForm";
+import SurveySummary from "./components/SurveySummary";
+
+const INITIAL_FORM_DATA = {
+  name: "",
+  email: "",
+  selectedMovie: "",
+  comment: "",
+};
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
+  const [errors, setErrors] = useState({});
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    // ล้างข้อความแจ้งเตือนทันทีเมื่อผู้ใช้กลับมาพิมพ์แก้ไข
+    if (errors[name]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
+    }
+  };
+
+  // ตรวจสอบความถูกต้องเมื่อผู้ใช้คลิกออกจากช่องกรอกข้อมูล (หลุดโฟกัส)
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+
+    if (name === "email") {
+      if (!value || value.trim() === "") {
+        setErrors((prev) => ({ ...prev, email: "โปรดใส่อีเมลของคุณ" }));
+      } else if (!validateEmail(value)) {
+        setErrors((prev) => ({
+          ...prev,
+          email:
+            "รูปแบบอีเมลไม่ถูกต้อง กรุณาระบุชื่ออีเมลด้วยตัวอักษรภาษาอังกฤษ (a-z), ตัวเลข (0-9) หรือเครื่องหมายจุด (.) เท่านั้น ตัวอย่าง: example@email.com",
+        }));
+      }
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const validationErrors = validateSurveyForm(formData);
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    setErrors({});
+    setIsSubmitted(true);
+  };
+
+  const handleReset = () => {
+    setFormData(INITIAL_FORM_DATA);
+    setErrors({});
+  };
+
+  const handleRestart = () => {
+    handleReset();
+    setIsSubmitted(false);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="min-h-screen bg-gray-100 py-8 px-4 flex justify-center items-start">
+      <div className="w-full max-w-md bg-white rounded-xl shadow-md overflow-hidden">
+        {/* Header สีม่วงไล่เฉด */}
+        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4 flex items-center gap-2.5 text-white">
+          <Film className="w-6 h-6" />
+          <h1 className="text-xl font-bold tracking-tight">Movie Survey</h1>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        {/* Body สลับแสดงระหว่างหน้าฟอร์มกับหน้าสรุปผล */}
+        <div className="p-6">
+          {isSubmitted ? (
+            <SurveySummary formData={formData} onRestart={handleRestart} />
+          ) : (
+            <SurveyForm
+              movies={movies}
+              formData={formData}
+              errors={errors}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              onSubmit={handleSubmit}
+              onReset={handleReset}
+            />
+          )}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;
